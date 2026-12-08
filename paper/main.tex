@@ -1,0 +1,1433 @@
+\documentclass[11pt]{amsart}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{mathtools}
+\usepackage{mathrsfs}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,decorations.markings,calc}
+\usepackage[margin=1.15in]{geometry}
+\emergencystretch=3em
+\usepackage[colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue]{hyperref}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{example}[theorem]{Example}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\cC}{\mathcal{C}}
+\newcommand{\MC}{\mathsf{Ctx}}
+\newcommand{\Tube}{\mathsf{Tube}}
+\newcommand{\Par}{\mathsf{Par}}
+\newcommand{\Opt}{\mathsf{Opt}}
+\newcommand{\Tamb}{\mathsf{Tamb}}
+\newcommand{\Ann}{\mathsf{A}}
+\newcommand{\Set}{\mathsf{Set}}
+\newcommand{\op}{\mathrm{op}}
+\newcommand{\id}{\mathrm{id}}
+\newcommand{\ld}[1]{{}^{*}\!#1}
+\newcommand{\lean}[1]{\texttt{#1}}
+\newcommand{\unit}{\mathbf{1}}
+\newcommand{\NN}{\mathbb{N}}
+
+\tikzset{
+  box/.style={draw, fill=white, minimum height=0.55cm, inner sep=2pt, font=\small},
+  hole/.style={draw, dashed, rounded corners=3pt, fill=black!8},
+  lab/.style={font=\scriptsize},
+}
+
+\title[Monoidal contexts in rigid categories are tubes]{Monoidal contexts in rigid categories are tubes:\\ a multi-hole dictionary between\\ optics and annular categories}
+\author{Kenneth Watkins}
+\date{December 8, 2026}
+
+\begin{document}
+
+\begin{abstract}
+Monoidal contexts --- the two-sided, non-symmetric form of optics, whose
+opposite is the Pastro--Street double --- describe morphisms of a monoidal
+category with a hole in them. Tube categories describe diagrams drawn on an
+annulus and compute Drinfeld centres. We show that for a rigid monoidal
+category $\cC$ the two are the same: the opposite of the category of monoidal
+contexts is equivalent to a tube category of $\cC$, by the explicit functor
+$(X,Y)\mapsto Y\otimes X^{*}$; consequently Tambara modules on $\cC$ are
+exactly the representations of its tube category. We then extend the
+comparison to several holes. Sequential $n$-hole contexts (combs) correspond
+to $n$-legged tubes, compatibly with plugging a comb into a hole, and $n$ holes
+placed side by side are classified by the same $n$-legged tubes. For a group
+$G$ regarded as a discrete rigid monoidal category everything reduces to
+identities about products of conjugates, which describe $G$-bundles on a disc
+with $n$ holes. The one-hole equivalence and the key lemma behind the parallel
+dictionary are formalised in Lean~4 for arbitrary monoidal categories with the
+relevant duals; for groups, so are the sequential dictionary and the case of
+two parallel holes.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}
+
+\subsection*{Two pictures of a hole}
+An \emph{optic} in a monoidal category $\cC$ is a morphism with a hole in it: a
+pair of morphisms
+\[
+  f\colon A\to M\otimes X ,\qquad g\colon M\otimes Y\to B ,
+\]
+sharing a \emph{residual} object $M$ that is quotiented out by a coend
+\cite{Riley,CategoricalUpdate}. When $\cC$ is not symmetric the natural notion
+has residuals on both sides of the hole,
+\[
+  f\colon A\to M\otimes X\otimes N ,\qquad g\colon M\otimes Y\otimes N\to B ,
+\]
+as in Figure~\ref{fig:context}. These are the morphisms of the \emph{double} of
+Pastro and Street \cite{PastroStreet}, whose copresheaves are the Tambara
+modules of \cite{Tambara}, and they are the \emph{monoidal contexts} of
+Earnshaw, Hefford and Rom\'an \cite{EHR}, who show that contexts with several
+holes carry a produoidal structure with a sequential and a parallel tensor.
+
+Independently, quantum algebra studies diagrams on an annulus. Ocneanu's tube
+algebra \cite{Ocneanu} and its many-object versions, the tube categories
+\cite{HardimanKing,Hardiman,Lan}, have hom-sets of the form
+$\int^{M}\cC(M\otimes Z, Q\otimes M)$ up to conventions about duals, and their
+representations recover the Drinfeld centre. Closely related constructions are
+the horizontal trace \cite{BHLZ} and the affinization of a monoidal category
+\cite{MousaaidSavage}.
+
+Both stories end at a centre: Tambara modules on a rigid category form the
+centre of a convolution category \cite{Tambara,PastroStreet}, and tube
+representations form a (relative) centre \cite{Lan}. This paper records the
+direct comparison underneath that coincidence and pushes it to several holes.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[baseline=(current bounding box.center)]
+  \node[box, minimum width=3cm] (f) at (0,1.6) {$f$};
+  \node[box, minimum width=3cm] (g) at (0,-1.6) {$g$};
+  \draw (0,2.5) node[above,lab]{$A$} -- (f.north);
+  \draw (g.south) -- (0,-2.5) node[below,lab]{$B$};
+  \draw (-1.1,1.32) -- node[left,lab]{$M$} (-1.1,-1.32);
+  \draw (1.1,1.32) -- node[right,lab]{$N$} (1.1,-1.32);
+  \draw (0,1.32) -- node[right,lab]{$X$} (0,0.5);
+  \draw (0,-0.5) -- node[right,lab]{$Y$} (0,-1.32);
+  \draw[hole] (-0.55,-0.5) rectangle (0.55,0.5);
+  \node[lab] at (0,-3.2) {(a) a context $(A,B)\to(X,Y)$};
+\end{tikzpicture}
+\qquad
+\begin{tikzpicture}[baseline=(current bounding box.center)]
+  \node[box, minimum width=2.2cm] (f) at (-0.3,1.6) {$f$};
+  \node[box, minimum width=2.2cm] (g) at (-0.3,-1.6) {$g$};
+  \draw (-0.3,2.5) node[above,lab]{$A$} -- (f.north);
+  \draw (g.south) -- (-0.3,-2.5) node[below,lab]{$B$};
+  \draw (-1.0,1.32) -- node[left,lab]{$M$} (-1.0,-1.32);
+  \draw (0.4,1.32) -- node[left,lab]{$X$} (0.4,0.5);
+  \draw (0.4,-0.5) -- node[left,lab]{$Y$} (0.4,-1.32);
+  \draw[hole] (-0.1,-0.5) rectangle (1.3,0.5);
+  \draw[dotted] (1.3,2.3) -- (1.3,-2.3);
+  \node[lab] at (0,-3.2) {(b) a one-sided optic};
+\end{tikzpicture}
+\qquad
+\begin{tikzpicture}[baseline=(current bounding box.center)]
+  \draw[fill=black!4] (0,0) circle (2.2);
+  \draw[fill=black!8, dashed] (0,0) circle (0.55);
+  \draw (0,0) circle (1.35);
+  \node[lab, above] at (0,1.35) {$M$};
+  \draw (0,-0.55) -- node[right,lab]{$Z$} (0,-1.1);
+  \draw (0,-1.6) -- node[right,lab]{$Q$} (0,-2.2);
+  \node[box, minimum width=0.9cm] at (0,-1.35) {$\varphi$};
+  \node[lab] at (0,-3.2) {(c) a tube $Z\to Q$};
+\end{tikzpicture}
+\caption{(a) A monoidal context: the residuals $M$ and $N$ pass on both sides
+of the hole. (b) A one-sided optic: the hole touches the boundary, and for
+rigid $\cC$ the optic amounts to a single morphism of $\cC$
+(Proposition~\ref{prop:collapse}). (c) A tube morphism
+$[M\mid\varphi]$: the object $Z$ enters from the inner boundary of the annulus,
+$Q$ leaves through the outer one, and $M$ runs around the hole. Theorem~\ref{thm:onehole} identifies (a) with (c) for
+$Z=Y\otimes X^{*}$ and $Q=B\otimes A^{*}$.}
+\label{fig:context}
+\end{figure}
+
+\subsection*{Results}
+Throughout, $\cC$ is a rigid monoidal category unless stated otherwise,
+$X^{*}$ denotes the right dual of $X$, and $\MC(\cC)$ and $\Tube(\cC)$ are the
+categories of monoidal contexts and of tubes, defined in
+Section~\ref{sec:defs}.
+
+\begin{itemize}[leftmargin=2em]
+\item \textbf{One hole} (Theorem~\ref{thm:onehole}). The assignment
+  $(X,Y)\mapsto Y\otimes X^{*}$ extends to an equivalence of categories
+  $\MC(\cC)^{\op}\simeq\Tube(\cC)$. Hence the Pastro--Street double of $\cC$ is
+  equivalent to $\Tube(\cC)$, and Tambara modules on $\cC$ are the functors
+  $\Tube(\cC)\to\Set$ (Corollary~\ref{cor:tambara}).
+\item \textbf{One-sided collapse} (Proposition~\ref{prop:collapse}). One-sided
+  optics in $\cC$ have no residual left:
+  $\Opt\bigl((A,B),(X,Y)\bigr)\cong\cC(A\otimes\ld{X}\otimes Y,B)$.
+\item \textbf{Several holes in sequence} (Theorem~\ref{thm:multi}). The set of
+  $n$-hole combs with holes $(X_i,Y_i)$ and boundary $(A,B)$ is naturally
+  isomorphic to the set of $n$-legged tubes from $Y_1X_1^{*},\dots,Y_nX_n^{*}$
+  to $BA^{*}$, and the isomorphism respects substitution of a comb into a hole.
+\item \textbf{Holes side by side} (Theorem~\ref{thm:par}). Parallel $n$-hole
+  contexts are naturally isomorphic to the same $n$-legged tubes. Hence in a
+  rigid category the sequential and the parallel $n$-hole contexts have
+  isomorphic hom-sets.
+\item \textbf{The group case} (Section~\ref{sec:group}). For a group $G$ viewed
+  as a discrete monoidal category, $\Tube(G)$ is the conjugation groupoid and
+  $n$-legged tubes from $g_1,\dots,g_n$ to $h$ are the tuples
+  $(t_1,\dots,t_n)$ with
+  $t_ng_nt_n^{-1}\cdots t_1g_1t_1^{-1}=h$: flat $G$-bundles on a disc with $n$
+  holes.
+\item \textbf{Without duals} (Section~\ref{sec:nonrigid}). $\MC(\cC)$ exists
+  for every monoidal category, and receives a functor from a tube category
+  built on dualisable residuals, but it is not an annular category in the usual
+  sense: for $\cC=(\NN,+)$ it has no non-trivial endomorphisms, whereas the
+  horizontal trace and the affinization both do
+  (Proposition~\ref{prop:nowinding}).
+\end{itemize}
+All coends in the statements above are coends of sets.
+Remark~\ref{rem:linear} indicates what changes for categories enriched in
+modules over a commutative ring.
+
+\subsection*{Formalisation}
+The repository accompanying this paper contains Lean~4 proofs
+\cite{Lean4,Mathlib} of the one-hole theorem, of the one-sided collapse and of
+the absorption lemma (Lemma~\ref{lem:absorb}), each for an arbitrary monoidal
+category with the relevant duals, and of the group case
+(Proposition~\ref{prop:group}). Section~\ref{sec:lean} states exactly what is
+verified and what is not.
+
+\section{Preliminaries}\label{sec:prelim}
+
+\subsection{Conventions}
+$\cC$ is an essentially small monoidal category with unit $\unit$. By
+coherence we suppress associators and unitors, and we often write $XY$ for
+$X\otimes Y$ and $X$ for $\id_X$.
+
+A \emph{right dual} of $X$ is an object $X^{*}$ with morphisms
+\[
+  \eta_X\colon \unit\to X X^{*},\qquad \varepsilon_X\colon X^{*}X\to\unit
+\]
+satisfying the zigzag identities
+$(X\varepsilon_X)(\eta_X X)=\id_X$ and
+$(\varepsilon_X X^{*})(X^{*}\eta_X)=\id_{X^{*}}$. (This is the convention of
+Mathlib's \lean{ExactPairing}.) A \emph{left dual} of $X$ is an object
+$\ld X$ of which $X$ is a right dual, so that
+$\eta_{\ld X}\colon\unit\to \ld X\,X$ and
+$\varepsilon_{\ld X}\colon X\,\ld X\to\unit$. The category $\cC$ is
+\emph{rigid} if every object has both duals; we fix a choice of them.
+
+Duals give adjunctions, natural in $P$ and $Q$:
+\begin{align}
+  \cC(X^{*}P,\,Q)&\;\cong\;\cC(P,\,XQ), \tag{L}\label{eq:L}\\
+  \cC(PX,\,Q)&\;\cong\;\cC(P,\,QX^{*}). \tag{R}\label{eq:R}
+\end{align}
+A morphism $m\colon M\to M'$ has a dual $m^{*}\colon M'^{*}\to M^{*}$,
+characterised by either of
+\begin{equation}\label{eq:dualmor}
+  \varepsilon_M\,(m^{*}M)=\varepsilon_{M'}\,(M'^{*}m),\qquad
+  (mM^{*})\,\eta_M=(M'm^{*})\,\eta_{M'} .
+\end{equation}
+We take $(MK)^{*}=K^{*}M^{*}$ with
+\begin{equation}\label{eq:dualtensor}
+  \varepsilon_{MK}=\varepsilon_K\,(K^{*}\varepsilon_M K),\qquad
+  \eta_{MK}=(M\eta_KM^{*})\,\eta_M ,
+\end{equation}
+and $\unit^{*}=\unit$.
+
+\subsection{Coends}
+Except in Remark~\ref{rem:linear} and Example~\ref{ex:vecg}, all coends are
+coends of $\Set$-valued functors and are computed as quotients of disjoint
+unions \cite{Loregian}. A map out of
+a coend $\int^{M}F(M,M)$ is the same thing as a family of maps out of the sets
+$F(M,M)$ that agrees on $F(m,M)(x)$ and $F(M',m)(x)$ for every $m\colon M\to M'$
+and $x\in F(M',M)$; we refer to this as \emph{the coend relation}. We use two
+standard facts: the Fubini rule for iterated coends, and the co-Yoneda
+(density) isomorphism
+\begin{equation}\label{eq:coyoneda}
+  \int^{N}\cC(P,N)\times F(N)\;\cong\;F(P),\qquad (h,x)\mapsto F(h)(x),
+\end{equation}
+for a functor $F\colon\cC^{\op}\to\Set$.
+
+\section{Contexts, optics and tubes}\label{sec:defs}
+
+\subsection{Contexts and Tambara modules}
+
+\begin{definition}[Monoidal contexts {\cite{PastroStreet,EHR}}]\label{def:ctx}
+Let $\cC$ be a monoidal category. The category $\MC(\cC)$ has pairs $(A,B)$ of
+objects of $\cC$ as objects, and
+\[
+  \MC(\cC)\bigl((A,B),(X,Y)\bigr)
+  =\int^{M,N}\cC(A,\,MXN)\times\cC(MYN,\,B).
+\]
+We write $\langle M,N\mid f,g\rangle$ for the class of a pair
+$f\colon A\to MXN$, $g\colon MYN\to B$. The coend relation is
+\[
+  \langle M',N'\mid (mXn)f,\;g\rangle=\langle M,N\mid f,\;g\,(mYn)\rangle
+\]
+for $m\colon M\to M'$, $n\colon N\to N'$, $f\colon A\to MXN$ and
+$g\colon M'YN'\to B$. The composite of
+$\langle M,N\mid f,g\rangle\colon(A,B)\to(X,Y)$ with
+$\langle M',N'\mid f',g'\rangle\colon(X,Y)\to(U,V)$ is
+\[
+  \langle MM',\,N'N\mid (Mf'N)\,f,\;g\,(Mg'N)\rangle\colon (A,B)\to(U,V),
+\]
+and the identity of $(X,Y)$ is $\langle\unit,\unit\mid\id_X,\id_Y\rangle$.
+\end{definition}
+
+We think of $(A,B)$ as the outer boundary and of $(X,Y)$ as the hole: a
+morphism $(A,B)\to(X,Y)$ turns any $k\colon X\to Y$ into
+$g\,(MkN)\,f\colon A\to B$. The double $\mathscr{D}\cC$ of
+\cite{PastroStreet} has the same objects and the same hom-sets with source and
+target exchanged, so that $\mathscr{D}\cC=\MC(\cC)^{\op}$; see
+\cite{Riley,CategoricalUpdate} for the relation between optics and Tambara
+modules.
+
+\begin{definition}[Tambara modules {\cite{Tambara,PastroStreet}}]
+A \emph{Tambara module} on $\cC$ is a functor
+$T\colon\cC^{\op}\times\cC\to\Set$ with maps
+\[
+  \alpha_{M,N}\colon T(X,Y)\longrightarrow T(MXN,\,MYN),
+\]
+natural in $X$ and $Y$ and dinatural in $M$ and $N$, such that
+$\alpha_{\unit,\unit}=\id$ and
+$\alpha_{MM',N'N}=\alpha_{M,N}\,\alpha_{M',N'}$. A morphism of Tambara modules
+is a natural transformation commuting with the maps $\alpha$. They form a
+category $\Tamb(\cC)$.
+\end{definition}
+
+\begin{proposition}[{\cite{PastroStreet}}]\label{prop:tambara}
+For every monoidal category $\cC$, $\Tamb(\cC)\cong[\MC(\cC)^{\op},\Set]$.
+\end{proposition}
+
+\begin{proof}
+A Tambara module $T$ gives a functor on $\MC(\cC)^{\op}$ by
+$(X,Y)\mapsto T(X,Y)$ and
+\[
+  \langle M,N\mid f,g\rangle\;\longmapsto\;
+  T(f,g)\circ\alpha_{M,N}\colon T(X,Y)\to T(MXN,MYN)\to T(A,B).
+\]
+This respects the coend relation because $\alpha$ is dinatural in $M$ and $N$,
+and it is functorial by the two axioms on $\alpha$ and naturality in $X,Y$.
+Conversely a functor $F$ on $\MC(\cC)^{\op}$ gives $T(X,Y)=F(X,Y)$, with
+$T(f,g)=F\langle\unit,\unit\mid f,g\rangle$ and
+$\alpha_{M,N}=F\langle M,N\mid\id,\id\rangle$. The two constructions are
+mutually inverse because
+$\langle M,N\mid f,g\rangle=\langle\unit,\unit\mid f,g\rangle\,;\,
+\langle M,N\mid\id,\id\rangle$.
+\end{proof}
+
+\begin{definition}[One-sided optics {\cite{Riley,CategoricalUpdate}}]
+$\Opt(\cC)$ has the same objects and
+\[
+  \Opt(\cC)\bigl((A,B),(X,Y)\bigr)=\int^{M}\cC(A,MX)\times\cC(MY,B).
+\]
+\end{definition}
+
+\begin{proposition}[One-sided collapse]\label{prop:collapse}
+For rigid $\cC$ there is a natural bijection
+\[
+  \Opt(\cC)\bigl((A,B),(X,Y)\bigr)\;\cong\;\cC(A\otimes\ld X\otimes Y,\;B).
+\]
+\end{proposition}
+
+\begin{proof}
+Since $-\otimes\ld X\dashv-\otimes X$, we have
+$\cC(A,\,M\otimes X)\cong\cC(A\otimes\ld X,\,M)$ naturally in $M$. By co-Yoneda
+\eqref{eq:coyoneda},
+\[
+  \int^{M}\cC(A\otimes\ld X,\,M)\times\cC(M\otimes Y,\,B)
+  \;\cong\;\cC(A\otimes\ld X\otimes Y,\,B). \qedhere
+\]
+\end{proof}
+
+So a one-sided optic in a rigid category carries no more information than a
+single morphism of $\cC$; this is the non-symmetric, rigid form of the
+description of optics in a closed category as linear lenses \cite{Riley}.
+Geometrically,
+a hole with residual wires on one side only touches the boundary of the disc
+(Figure~\ref{fig:context}(b)).
+
+\subsection{Tubes}
+
+\begin{definition}[Tubes]\label{def:tube}
+Let $\cC$ be rigid. The category $\Tube(\cC)$ has the objects of $\cC$ as
+objects, and
+\[
+  \Tube(\cC)(Z,Q)=\int^{M}\cC(MZM^{*},\,Q).
+\]
+We write $[M\mid\varphi]$ for the class of $\varphi\colon MZM^{*}\to Q$. The
+coend relation is
+\[
+  [M\mid\psi\,(mZM^{*})]=[M'\mid\psi\,(M'Zm^{*})]
+\]
+for $m\colon M\to M'$ and $\psi\colon M'ZM^{*}\to Q$. The composite of
+$[M\mid\varphi]\colon Z\to Q$ with $[K\mid\psi]\colon Q\to R$ is
+$[KM\mid\psi\,(K\varphi K^{*})]$, using $(KM)^{*}=M^{*}K^{*}$, and the identity
+of $Z$ is $[\unit\mid\id_Z]$.
+\end{definition}
+
+\begin{proposition}[Comparison with other tube categories]\label{prop:lan}
+Let $\cC$ be rigid. Transposition along $-\otimes M^{*}\dashv-\otimes M^{**}$,
+$\varphi\mapsto\tilde\varphi=(\varphi M^{**})(MZ\eta_{M^{*}})$, gives
+\[
+  \Tube(\cC)(Z,Q)\;\cong\;\int^{M}\cC(MZ,\;QM^{**}),
+\]
+and under this bijection the composite of $[M\mid\tilde\varphi]$ and
+$[K\mid\tilde\psi]$ is $[KM\mid(\tilde\psi M^{**})(K\tilde\varphi)]$, with
+$(KM)^{**}=K^{**}M^{**}$.
+\end{proposition}
+
+\begin{proof}
+The bijection is natural in $M$, so it passes to the coends. By
+\eqref{eq:dualtensor} for the objects $M^{*}$ and $K^{*}$ we have
+$\eta_{(KM)^{*}}=\eta_{M^{*}K^{*}}=(M^{*}\eta_{K^{*}}M^{**})\,\eta_{M^{*}}$.
+Hence the transpose of $\psi\,(K\varphi K^{*})$ is
+\[
+  KMZ\xrightarrow{\eta_{M^{*}}}KMZM^{*}M^{**}\xrightarrow{\eta_{K^{*}}}
+  K\,MZM^{*}\,K^{*}K^{**}M^{**}\xrightarrow{\varphi}KQK^{*}K^{**}M^{**}
+  \xrightarrow{\psi}RK^{**}M^{**},
+\]
+and by the interchange law this is
+$(\tilde\psi M^{**})(K\tilde\varphi)$.
+\end{proof}
+
+\begin{remark}\label{rem:lan}
+If $\cC$ is pivotal, $M^{**}\cong M$ and Proposition~\ref{prop:lan} gives the
+hom-sets $\int^{M}\cC(MZ,QM)$ of the horizontal trace \cite{BHLZ} and of the
+tube categories of \cite{HardimanKing,Hardiman}. Without a pivotal structure
+the double dual cannot be removed. The tube category $\mathbb{X}\cC$ of Lan
+\cite[Definition~3.9]{Lan} has hom-objects $\int^{x}\cC(a\,x^{RR},\,x\,b)$,
+where $x^{R}$ is the dual with evaluation $x\otimes x^{R}\to\unit$. Reading
+that definition in the opposite category $\cC^{\op}$, in which the dual with
+this property is our $X^{*}$, gives $\int^{x}\cC(x\,b,\;a\,x^{**})$, which is
+the hom-set of Proposition~\ref{prop:lan} with source and target exchanged.
+We therefore expect that $\Tube(\cC)\cong(\mathbb{X}(\cC^{\op}))^{\op}$, but we
+have not checked that the two composition laws correspond, and none of the
+results below depends on it.
+\end{remark}
+
+\section{One hole: contexts are tubes}\label{sec:onehole}
+
+For a context $\langle M,N\mid f,g\rangle\colon(A,B)\to(X,Y)$ define
+$\varphi_{f,g}\colon M\,YX^{*}\,M^{*}\to BA^{*}$ as the composite
+\begin{equation}\label{eq:phi}
+  MYX^{*}M^{*}
+  \xrightarrow{\;\eta_A\;} MYX^{*}M^{*}AA^{*}
+  \xrightarrow{\;f\;} MY\,X^{*}M^{*}MX\,NA^{*}
+  \xrightarrow{\;\varepsilon_{MX}\;} MYNA^{*}
+  \xrightarrow{\;g\;} BA^{*},
+\end{equation}
+where each arrow is tensored with the appropriate identities and
+$\varepsilon_{MX}=\varepsilon_X(X^{*}\varepsilon_MX)$.
+
+\begin{theorem}\label{thm:onehole}
+Let $\cC$ be a rigid monoidal category. There is an equivalence of categories
+\[
+  \Phi\colon\MC(\cC)^{\op}\xrightarrow{\;\simeq\;}\Tube(\cC),\qquad
+  \Phi(X,Y)=YX^{*},\qquad
+  \Phi\langle M,N\mid f,g\rangle=[M\mid\varphi_{f,g}].
+\]
+\end{theorem}
+
+\begin{proof}
+\emph{$\Phi$ is well defined and bijective on hom-sets.} Consider the chain of
+bijections
+\begin{align*}
+  \int^{M,N}\cC(A,MXN)\times\cC(MYN,B)
+  &\cong\int^{M}\!\!\int^{N}\cC(X^{*}M^{*}A,\,N)\times\cC(MYN,B)\\
+  &\cong\int^{M}\cC(MYX^{*}M^{*}A,\,B)\\
+  &\cong\int^{M}\cC(MYX^{*}M^{*},\,BA^{*}).
+\end{align*}
+The first step is \eqref{eq:L} for the object $MX$, sending $f$ to
+$f^{\flat}=(\varepsilon_{MX}N)(X^{*}M^{*}f)$. The second is co-Yoneda
+\eqref{eq:coyoneda} in $N$, sending $(h,g)$ to $g\,(MYh)$. The third is
+\eqref{eq:R} for the object $A$, sending $k$ to $(kA^{*})(MYX^{*}M^{*}\eta_A)$.
+The first and third are isomorphisms of functors of $M$ --- of mixed variance,
+with $M^{*}$ contravariant, by \eqref{eq:dualmor} --- so they pass to the
+coends. The composite sends the class of $(f,g)$ to the class of
+\[
+  \bigl(g\,(MYf^{\flat})\,A^{*}\bigr)\,(MYX^{*}M^{*}\eta_A)=\varphi_{f,g},
+\]
+where the equality is the interchange law. Hence $\Phi$ is well defined and
+bijective on each hom-set.
+
+\emph{Identities.} For $\langle\unit,\unit\mid\id_X,\id_Y\rangle$ formula
+\eqref{eq:phi} is $\eta_X$ followed by $\varepsilon_X$, that is
+$Y\otimes\bigl((\varepsilon_XX^{*})(X^{*}\eta_X)\bigr)=\id_{YX^{*}}$ by a zigzag
+identity.
+
+\emph{Composition.} Let $s=\langle M,N\mid f,g\rangle\colon(A,B)\to(X,Y)$ and
+$s'=\langle M',N'\mid f',g'\rangle\colon(X,Y)\to(U,V)$. In $\Tube(\cC)$ we have
+$\Phi(s')\colon VU^{*}\to YX^{*}$ and $\Phi(s)\colon YX^{*}\to BA^{*}$, with
+composite $[MM'\mid\varphi_{f,g}\,(M\varphi_{f',g'}M^{*})]$. Expanding
+\eqref{eq:phi} twice, the morphism
+$\varphi_{f,g}\,(M\varphi_{f',g'}M^{*})$ is
+\[
+  MM'VU^{*}M'^{*}M^{*}
+  \xrightarrow{\eta_X} \cdots XX^{*}M^{*}
+  \xrightarrow{f'}\xrightarrow{\varepsilon_{M'U}}\xrightarrow{g'}
+  MYX^{*}M^{*}
+  \xrightarrow{\eta_A}\xrightarrow{f}\xrightarrow{\varepsilon_{MX}}
+  \xrightarrow{g} BA^{*}.
+\]
+By the interchange law we may perform $\eta_A$ and $f$ first; they act to the
+right of $M^{*}$. The strand $X^{*}$ created by $\eta_X$ is then consumed by
+$\varepsilon_X$ against the strand $X$ produced by $f$, and
+$(X\varepsilon_X)(\eta_XX)=\id_X$ straightens it: the output $X$ of $f$ is fed
+directly into $f'$. What remains is
+\begin{multline*}
+  MM'VU^{*}M'^{*}M^{*}
+  \xrightarrow{\eta_A}\xrightarrow{(Mf'N)f}
+  MM'V\,U^{*}M'^{*}M^{*}MM'U\,N'NA^{*}\\
+  \xrightarrow{\varepsilon_{MM'U}}
+  MM'VN'NA^{*}\xrightarrow{g\,(Mg'N)}BA^{*},
+\end{multline*}
+using \eqref{eq:dualtensor} for $\varepsilon_{MM'U}$. This is
+$\varphi_{(Mf'N)f,\;g(Mg'N)}$, so $\Phi(s)\circ\Phi(s')=\Phi(s\,;s')$ and
+$\Phi$ is a functor $\MC(\cC)^{\op}\to\Tube(\cC)$. (This computation is the case
+$m=1$ of Lemma~\ref{lem:scaling} below, where it is carried out in general.)
+
+\emph{Essential surjectivity.} $\Phi(\unit,Z)=Z\unit^{*}=Z$.
+\end{proof}
+
+\begin{corollary}\label{cor:tambara}
+Let $\cC$ be a rigid monoidal category. The Pastro--Street double
+$\mathscr{D}\cC$ is equivalent to $\Tube(\cC)$, and
+\[
+  \Tamb(\cC)\;\simeq\;[\Tube(\cC),\Set].
+\]
+\end{corollary}
+
+\begin{proof}
+$\mathscr{D}\cC=\MC(\cC)^{\op}\simeq\Tube(\cC)$ by Theorem~\ref{thm:onehole},
+and $\Tamb(\cC)\cong[\MC(\cC)^{\op},\Set]$ by Proposition~\ref{prop:tambara}.
+\end{proof}
+
+Thus Tambara modules are the representations of the tube category. This is the
+categorical reason that Tambara's theorem \cite{Tambara} and the theorems on
+tube representations \cite{Ocneanu,Lan} both produce a centre.
+
+\section{Several holes}\label{sec:multi}
+
+\subsection{Combs and multi-legged tubes}
+
+\begin{definition}[Sequential contexts {\cite{EHR}}]
+For $n\ge0$ and objects $(A,B),(X_1,Y_1),\dots,(X_n,Y_n)$ let
+\begin{multline*}
+  \MC_n\bigl((A,B);(X_1,Y_1),\dots,(X_n,Y_n)\bigr)=\\
+  \int^{M_1,N_1,\dots,M_n,N_n}
+  \cC(A,M_1X_1N_1)\times\prod_{i=1}^{n-1}\cC(M_iY_iN_i,\,M_{i+1}X_{i+1}N_{i+1})
+  \times\cC(M_nY_nN_n,\,B),
+\end{multline*}
+with $\MC_0((A,B);\,)=\cC(A,B)$. An element
+$\langle M_\bullet,N_\bullet\mid f_0,\dots,f_n\rangle$ is an \emph{$n$-hole comb}
+(Figure~\ref{fig:seqpar}, left).
+\end{definition}
+
+This is the iterated sequential tensor of \cite{EHR}; $\MC_1$ is the hom-set
+of $\MC(\cC)$. Combs substitute into holes. If
+$c=\langle M_\bullet,N_\bullet\mid f_\bullet\rangle$ is an $n$-hole comb and
+$d=\langle K_\bullet,L_\bullet\mid h_0,\dots,h_m\rangle\in
+\MC_m\bigl((X_i,Y_i);(U_1,V_1),\dots,(U_m,V_m)\bigr)$, then $c\circ_id$ is the
+$(n+m-1)$-hole comb obtained by replacing the residuals $(M_i,N_i)$ by
+$(M_iK_1,L_1N_i),\dots,(M_iK_m,L_mN_i)$ and the morphisms $f_{i-1},f_i$ by
+\[
+  (M_ih_0N_i)\,f_{i-1},\quad M_ih_1N_i,\ \dots,\ M_ih_{m-1}N_i,\quad
+  f_i\,(M_ih_mN_i);
+\]
+for $m=0$ the two morphisms $f_{i-1},f_i$ are replaced by the single morphism
+$f_i\,(M_ih_0N_i)\,f_{i-1}$.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[baseline=(current bounding box.center)]
+  \node[box, minimum width=2.6cm] (f0) at (0,3.2) {$f_0$};
+  \node[box, minimum width=2.6cm] (f1) at (0,0) {$f_1$};
+  \node[box, minimum width=2.6cm] (f2) at (0,-3.2) {$f_2$};
+  \draw (0,4.0) node[above,lab]{$A$} -- (f0.north);
+  \draw (f2.south) -- (0,-4.0) node[below,lab]{$B$};
+  \draw (-1.0,2.92) -- node[left,lab]{$M_1$} (-1.0,0.28);
+  \draw (1.0,2.92) -- node[right,lab]{$N_1$} (1.0,0.28);
+  \draw (-1.0,-0.28) -- node[left,lab]{$M_2$} (-1.0,-2.92);
+  \draw (1.0,-0.28) -- node[right,lab]{$N_2$} (1.0,-2.92);
+  \draw (0,2.92) -- node[right,lab]{$X_1$} (0,2.0);
+  \draw (0,1.2) -- node[right,lab]{$Y_1$} (0,0.28);
+  \draw (0,-0.28) -- node[right,lab]{$X_2$} (0,-1.2);
+  \draw (0,-2.0) -- node[right,lab]{$Y_2$} (0,-2.92);
+  \draw[hole] (-0.5,1.2) rectangle (0.5,2.0);
+  \draw[hole] (-0.5,-2.0) rectangle (0.5,-1.2);
+\end{tikzpicture}
+\qquad\qquad
+\begin{tikzpicture}[baseline=(current bounding box.center)]
+  \node[box, minimum width=5cm] (f) at (0,1.6) {$f$};
+  \node[box, minimum width=5cm] (g) at (0,-1.6) {$g$};
+  \draw (0,2.4) node[above,lab]{$A$} -- (f.north);
+  \draw (g.south) -- (0,-2.4) node[below,lab]{$B$};
+  \draw (-2.3,1.32) -- node[left,lab]{$K_0$} (-2.3,-1.32);
+  \draw (0,1.32) -- node[right,lab]{$K_1$} (0,-1.32);
+  \draw (2.3,1.32) -- node[right,lab]{$K_2$} (2.3,-1.32);
+  \draw (-1.3,1.32) -- node[right,lab]{$X_1$} (-1.3,0.4);
+  \draw (-1.3,-0.4) -- node[right,lab]{$Y_1$} (-1.3,-1.32);
+  \draw (1.3,1.32) -- node[right,lab]{$X_2$} (1.3,0.4);
+  \draw (1.3,-0.4) -- node[right,lab]{$Y_2$} (1.3,-1.32);
+  \draw[hole] (-1.8,-0.4) rectangle (-0.8,0.4);
+  \draw[hole] (0.8,-0.4) rectangle (1.8,0.4);
+\end{tikzpicture}
+\caption{Two holes in sequence (a comb, left) and side by side (a parallel
+context, right). For rigid $\cC$ both are classified by the two-legged tubes
+$\Tube_2(Y_1X_1^{*},Y_2X_2^{*};BA^{*})$
+(Theorems~\ref{thm:multi} and~\ref{thm:par}).}
+\label{fig:seqpar}
+\end{figure}
+
+\begin{definition}[Multi-legged tubes]\label{def:mtube}
+Let $\cC$ be rigid. For $n\ge0$ let
+\[
+  \Tube_n(Z_1,\dots,Z_n;\,Q)=
+  \int^{M_1,\dots,M_n}\cC\bigl(M_nZ_nM_n^{*}\cdots M_1Z_1M_1^{*},\;Q\bigr),
+\]
+with $\Tube_0(\,;Q)=\cC(\unit,Q)$. For $[M_\bullet\mid\varphi]\in\Tube_n(Z_\bullet;Q)$
+and $[K_\bullet\mid\psi]\in\Tube_m(W_\bullet;Z_i)$ define
+\begin{multline*}
+  [M_\bullet\mid\varphi]\circ_i[K_\bullet\mid\psi]\\
+  =\bigl[M_1,\dots,M_{i-1},M_iK_1,\dots,M_iK_m,M_{i+1},\dots,M_n\bigm|
+  \varphi\,(\cdots\otimes (M_i\psi M_i^{*})\,\kappa\otimes\cdots)\bigr],
+\end{multline*}
+where
+\[
+  \kappa\colon (M_iK_m)W_m(M_iK_m)^{*}\cdots(M_iK_1)W_1(M_iK_1)^{*}
+  \longrightarrow M_i\bigl(K_mW_mK_m^{*}\cdots K_1W_1K_1^{*}\bigr)M_i^{*}
+\]
+contracts the $m-1$ inner pairs $M_i^{*}M_i$ with $\varepsilon_{M_i}$, and
+$\kappa=\eta_{M_i}$ for $m=0$.
+\end{definition}
+
+For $n=1$ this is the hom-set and the composition of $\Tube(\cC)$. The sets
+$\Tube_2(Z_1,Z_2;Q)$ play the role of a pair of pants: in the group case they
+are the $G$-bundles on a disc with two holes (Remark~\ref{rem:topology}).
+That $\circ_i$ is well defined on classes follows from \eqref{eq:dualmor} and
+the interchange law, as for the composition of $\Tube(\cC)$: a morphism of
+$M_i$ slides across all the legs $M_iK_j$ at once, and a morphism of $K_j$
+slides across the $j$-th leg.
+
+\subsection{The sequential dictionary}
+
+Fix a hole $(X,Y)$ and residuals $M,N$, and put $W=M\,YX^{*}M^{*}$. For a
+morphism $f\colon S\to MXN$ define the \emph{absorption}
+\[
+  a_f=(MY\,\varepsilon_{MX}\,N)\,(MYX^{*}M^{*}f)\colon W\otimes S\longrightarrow MYN .
+\]
+It satisfies $a_{f s}=a_f\,(W s)$ for $s\colon S'\to S$. For a comb
+$c=\langle M_\bullet,N_\bullet\mid f_0,\dots,f_n\rangle$ with holes
+$(X_i,Y_i)$ and boundary $(A,B)$, write $W_i=M_i\,Y_iX_i^{*}\,M_i^{*}$ and
+define its \emph{state transformer}
+\[
+  \sigma_c=f_n\circ a_{f_{n-1}}\circ(W_n\,a_{f_{n-2}})\circ\cdots\circ
+  (W_n\cdots W_2\,a_{f_0})\colon W_n\cdots W_1\otimes A\longrightarrow B,
+\]
+with $\sigma_c=f_0$ for $n=0$, and
+\[
+  \varphi_c=(\sigma_cA^{*})\,(W_n\cdots W_1\,\eta_A)\colon
+  W_n\cdots W_1\longrightarrow BA^{*}.
+\]
+In words: apply $\eta_A$ on the right and then $f_0$; contract with
+$\varepsilon_{M_1X_1}$; apply $f_1$; contract with $\varepsilon_{M_2X_2}$; and
+so on. For $n=1$ this is \eqref{eq:phi}.
+
+\begin{lemma}[Scaling]\label{lem:scaling}
+Let $d=\langle K_\bullet,L_\bullet\mid h_0,\dots,h_m\rangle\in
+\MC_m\bigl((X,Y);(U_j,V_j)_j\bigr)$ and let $f\colon S\to MXN$. Let $d^{f}$ be
+the comb
+$\langle MK_\bullet,\,L_\bullet N\mid (Mh_0N)f,\;Mh_1N,\dots,Mh_mN\rangle$ with
+boundary $(S,MYN)$. Then
+\[
+  \sigma_{d^{f}}=a_f\circ\bigl((M\varphi_dM^{*})\,\kappa\otimes S\bigr),
+\]
+where $\kappa$ is as in Definition~\ref{def:mtube}.
+\end{lemma}
+
+\begin{proof}
+Write $W^{K}=K_mV_mU_m^{*}K_m^{*}\cdots K_1V_1U_1^{*}K_1^{*}$, so that
+$\varphi_d=(\sigma_dX^{*})(W^{K}\eta_X)$.
+
+\emph{Right-hand side.} Expanding the definitions,
+\[
+  a_f\,(M\varphi_dM^{*}\otimes S)
+  =(MY\varepsilon_{MX}N)\,(MYX^{*}M^{*}f)\,(M\sigma_dX^{*}M^{*}S)\,
+   (MW^{K}\eta_XM^{*}S).
+\]
+By the interchange law $f$ may be applied first. Then
+$\varepsilon_{MX}=\varepsilon_X(X^{*}\varepsilon_MX)$ contracts $M^{*}$ against
+the $M$ produced by $f$, and $X^{*}$, created by $\eta_X$, against the $X$
+produced by $f$; the zigzag identity $(X\varepsilon_X)(\eta_XX)=\id_X$ removes
+the pair $\eta_X,\varepsilon_X$. Hence
+\begin{equation}\label{eq:scalingrhs}
+  a_f\circ\bigl((M\varphi_dM^{*})\kappa\otimes S\bigr)
+  =(M\sigma_dN)\circ(MW^{K}\,\varepsilon_M\,XN)\circ(MW^{K}M^{*}f)\circ
+   (\kappa\otimes S).
+\end{equation}
+
+\emph{Left-hand side.} For $h\colon X'\to KUL$ and $g\colon S'\to MX'N$, the
+identity $\varepsilon_{MKU}=\varepsilon_{KU}\,(U^{*}K^{*}\varepsilon_MKU)$ from
+\eqref{eq:dualtensor} and the interchange law give
+\begin{equation}\label{eq:absorbscale}
+  a_{(MhN)g}=(M a_hN)\circ(MKVU^{*}K^{*}\,\varepsilon_M\,X'N)\circ
+  (MKVU^{*}K^{*}M^{*}g).
+\end{equation}
+Thus each factor of $\sigma_{d^{f}}$ first contracts the $M^{*}$ of one leg
+against the $M$ of the running state and then applies $Ma_{h_j}N$. These
+contractions act on tensor factors disjoint from those on which the earlier
+$Ma_{h_j}N$ act, so by the interchange law they can all be performed first.
+They are then exactly $\kappa$, for the pairs between consecutive legs, followed
+by the contraction $\varepsilon_M$ against $f$ in \eqref{eq:scalingrhs}; what
+follows them is $M\bigl(h_m\,a_{h_{m-1}}\cdots\bigr)N=M\sigma_dN$. For $m=0$
+there is no leg: $\sigma_{d^{f}}=(Mh_0N)f$, and \eqref{eq:scalingrhs} reads
+$(Mh_0N)\,(M\varepsilon_MXN)(MM^{*}f)(\eta_MS)=(Mh_0N)f$ by the zigzag identity
+for $M$.
+\end{proof}
+
+\begin{theorem}[Multi-hole dictionary, sequential form]\label{thm:multi}
+Let $\cC$ be a rigid monoidal category. For every $n\ge0$ the assignment
+$c\mapsto[M_\bullet\mid\varphi_c]$ is a well-defined bijection
+\[
+  \Phi_n\colon\MC_n\bigl((A,B);(X_1,Y_1),\dots,(X_n,Y_n)\bigr)
+  \xrightarrow{\;\cong\;}
+  \Tube_n\bigl(Y_1X_1^{*},\dots,Y_nX_n^{*};\;BA^{*}\bigr),
+\]
+natural in all variables with respect to morphisms of $\cC$, with
+$\Phi_1=\Phi$. It respects substitution:
+\[
+  \Phi_{n+m-1}(c\circ_id)=\Phi_n(c)\circ_i\Phi_m(d).
+\]
+\end{theorem}
+
+\begin{proof}
+\emph{Bijectivity}, by induction on $n$. For $n=0$ the map
+$f_0\mapsto(f_0A^{*})\eta_A$ is \eqref{eq:R}. For $n\ge1$, the Fubini rule
+gives
+\[
+  \MC_n\bigl((A,B);h_1,\dots,h_n\bigr)=\int^{M_1,N_1}\cC(A,M_1X_1N_1)\times
+  \MC_{n-1}\bigl((M_1Y_1N_1,B);h_2,\dots,h_n\bigr),
+\]
+where $h_i=(X_i,Y_i)$. Put $W'=M_nZ_nM_n^{*}\cdots M_2Z_2M_2^{*}$ with
+$Z_i=Y_iX_i^{*}$. By the induction hypothesis, naturally in $M_1$ and $N_1$, and
+then by \eqref{eq:R},
+\begin{align*}
+  \MC_{n-1}\bigl((M_1Y_1N_1,B);h_2,\dots,h_n\bigr)
+  &\cong\int^{M_2,\dots,M_n}\cC\bigl(W',B(M_1Y_1N_1)^{*}\bigr)\\
+  &\cong\int^{M_2,\dots,M_n}\cC\bigl(W'M_1Y_1N_1,B\bigr),
+\end{align*}
+and this composite sends a comb $c'$ to $\sigma_{c'}$. Now proceed as in
+Theorem~\ref{thm:onehole}. Rewrite $\cC(A,M_1X_1N_1)$ as
+$\cC(X_1^{*}M_1^{*}A,N_1)$ by \eqref{eq:L}; eliminate $N_1$ by co-Yoneda, which
+gives
+\[
+  \cC(W'M_1Y_1X_1^{*}M_1^{*}A,\;B);
+\]
+and move $A$ across by \eqref{eq:R}.
+The result is $\Tube_n(Z_1,\dots,Z_n;BA^{*})$. A representative
+$(f_0,c')$ is sent to $\sigma_{c'}\,(W'a_{f_0})=\sigma_c$ and then to
+$\varphi_c$. All steps are natural isomorphisms, so $\Phi_n$ is well defined
+and bijective.
+
+\emph{Substitution.} Put $M=M_i$, $N=N_i$ and $S=M_{i-1}Y_{i-1}N_{i-1}$ (or
+$S=A$ if $i=1$). The morphisms of $c\circ_id$ at positions $i-1,\dots,i+m-1$ are
+those of the comb $d^{f_{i-1}}$ of Lemma~\ref{lem:scaling}, except that the last
+one is followed by $f_i$. Since $a_{f_i\,s}=a_{f_i}(W s)$, the state transformer
+$\sigma_{c\circ_id}$ is obtained from $\sigma_c$ by replacing the factor
+$a_{f_{i-1}}$ with $\sigma_{d^{f_{i-1}}}$. By Lemma~\ref{lem:scaling},
+\[
+  \sigma_{d^{f_{i-1}}}=a_{f_{i-1}}\circ
+  \bigl((M_i\varphi_dM_i^{*})\,\kappa\otimes S\bigr).
+\]
+The morphism $(M_i\varphi_dM_i^{*})\kappa$ acts on the tensor factor in the
+position of $W_i$, on which none of the factors
+$W_n\cdots W_{j+2}\,a_{f_j}$ with $j<i-1$ act; by the interchange law it can
+therefore be moved to the front. This gives
+\[
+  \sigma_{c\circ_id}=\sigma_c\circ
+  \bigl(\cdots\otimes(M_i\varphi_dM_i^{*})\,\kappa\otimes\cdots\otimes A\bigr),
+\]
+and transposing along \eqref{eq:R} gives
+$\varphi_{c\circ_id}=\varphi_c\,(\cdots\otimes(M_i\varphi_dM_i^{*})\kappa
+\otimes\cdots)$, which is the representative of $\Phi(c)\circ_i\Phi(d)$ in
+Definition~\ref{def:mtube}.
+\end{proof}
+
+\subsection{Holes side by side}
+
+\begin{definition}[Parallel contexts {\cite{EHR}}]
+For $n\ge1$ let
+\begin{multline*}
+  \Par_n\bigl((A,B);(X_1,Y_1),\dots,(X_n,Y_n)\bigr)=\\
+  \int^{K_0,\dots,K_n}\cC(A,\,K_0X_1K_1\cdots X_nK_n)\times
+  \cC(K_0Y_1K_1\cdots Y_nK_n,\,B)
+\end{multline*}
+(Figure~\ref{fig:seqpar}, right). For $n=1$ this is the hom-set of $\MC(\cC)$.
+\end{definition}
+
+The key step is the following lemma, which moves a residual from the middle of
+a word to the front.
+
+\begin{lemma}[Absorption]\label{lem:absorb}
+Let $\cC$ be rigid and let $R,Z,T,Q$ be objects. There is a bijection
+\[
+  \Theta\colon\int^{K}\cC\bigl(R\,KZK^{*}\,T,\;Q\bigr)
+  \xrightarrow{\;\cong\;}\int^{M}\cC\bigl(MZM^{*}\,R\,T,\;Q\bigr),
+\]
+natural in $R$, $Z$, $T$ and $Q$, given by
+$\Theta[K\mid\chi]=[RK\mid\chi\,c]$, where
+\[
+  c\colon (RK)Z(K^{*}R^{*})\,R\,T\longrightarrow R\,KZK^{*}\,T
+\]
+contracts $R^{*}R$ with $\varepsilon_R$. Its inverse is
+$\Theta'[M\mid\varphi]=[\ld R\,M\mid\varphi\,e]$, where
+\[
+  e\colon R\,(\ld R\,M)Z(M^{*}R)\,T\longrightarrow MZM^{*}\,R\,T
+\]
+applies $\varepsilon_{\ld R}\colon R\,\ld R\to\unit$ on the left; here
+$(\ld R\,M)^{*}=M^{*}R$ because $(\ld R)^{*}=R$.
+\end{lemma}
+
+\begin{proof}
+We write $c_K$ and $e_M$ when the residual needs to be named.
+
+\emph{$\Theta$ is well defined.} Let $k\colon K\to K'$ and
+$\psi\colon R\,K'ZK^{*}\,T\to Q$; we must show that
+$[RK\mid\psi\,(RkZK^{*}T)\,c_K]=[RK'\mid\psi\,(RK'Zk^{*}T)\,c_{K'}]$. Let
+$m=Rk\colon RK\to RK'$, so $m^{*}=k^{*}R^{*}$, and let
+$\omega=\psi\,c'\colon (RK')Z(K^{*}R^{*})RT\to Q$, where $c'$ contracts
+$R^{*}R$. By the interchange law $\omega\,(mZ(RK)^{*}RT)=\psi\,(RkZK^{*}T)\,c_K$
+and $\omega\,((RK')Zm^{*}RT)=\psi\,(RK'Zk^{*}T)\,c_{K'}$, and the two classes
+agree by the coend relation for $m$.
+
+\emph{$\Theta'$ is well defined.} Let $m\colon M\to M'$ and
+$\omega\colon M'ZM^{*}RT\to Q$. Let $k=\ld R\,m$, so $k^{*}=m^{*}R$, and let
+$\psi=\omega\,e'\colon R\,(\ld R\,M')Z(M^{*}R)\,T\to Q$, where $e'$ applies
+$\varepsilon_{\ld R}$. Then $\psi\,(Rk\cdots)=\omega\,(mZM^{*}RT)\,e_M$ and
+$\psi\,(\cdots k^{*}\cdots)=\omega\,(M'Zm^{*}RT)\,e_{M'}$, and the two classes
+agree by the coend relation for $k$.
+
+\emph{$\Theta'\Theta=\id$.} Let $[K\mid\chi]$ be given and let
+$K'=\ld R\,R\,K$, so that $\Theta'\Theta[K\mid\chi]=[K'\mid\chi\,c\,e]$. Let
+$k=\eta_{\ld R}K\colon K\to K'$; its dual is
+$k^{*}=K^{*}\varepsilon_R\colon K'^{*}=K^{*}R^{*}R\to K^{*}$. Let
+\[
+  \psi=\chi\,(\varepsilon_{\ld R}\otimes\cdots)\colon
+  R\,K'ZK^{*}T=R\,\ld R\,R\,KZK^{*}T\longrightarrow Q .
+\]
+Then $\psi\,(Rk\cdots)=\chi$ by the zigzag identity for the pair
+$(\ld R,R)$, and $\psi\,(\cdots k^{*}\cdots)=\chi\,c\,e$ because both sides
+apply $\varepsilon_{\ld R}$ on the left and $\varepsilon_R$ to the pair
+$R^{*}R$ inside $K'^{*}$. The coend relation for $k$ gives
+$[K\mid\chi]=[K'\mid\chi\,c\,e]$.
+
+\emph{$\Theta\Theta'=\id$.} Let $[M\mid\varphi]$ be given and let
+$M'=R\,\ld R\,M$, so that $\Theta\Theta'[M\mid\varphi]=[M'\mid\varphi\,e\,c]$.
+Let $m=\varepsilon_{\ld R}M\colon M'\to M$, with dual
+$m^{*}=M^{*}\eta_R\colon M^{*}\to M'^{*}=M^{*}RR^{*}$. Let
+\[
+  \psi=\varphi\,(\cdots\varepsilon_R\cdots)\colon
+  MZ\,M^{*}RR^{*}\,R\,T\longrightarrow Q
+\]
+contract the pair $R^{*}R$. Then $\psi\,(\cdots m^{*}\cdots)=\varphi$ by the
+zigzag identity for $R$, and $\psi\,(m\cdots)=\varphi\,e\,c$. The coend relation
+for $m$ gives $[M'\mid\varphi\,e\,c]=[M\mid\varphi]$.
+
+\emph{Naturality.} Naturality in $Z$, $T$ and $Q$ is immediate, since $c$
+does not involve them. For $r\colon R\to R'$ and
+$\chi\colon R'KZK^{*}T\to Q$ we must compare
+$[RK\mid\chi\,(rKZK^{*}T)\,c_R]$ with $[R'K\mid\chi\,c_{R'}\,(\cdots rT)]$. Let
+$m=rK$, so $m^{*}=K^{*}r^{*}$, and
+$\omega=\chi\,c''\colon (R'K)Z(K^{*}R^{*})RT\to Q$ with $c''$ contracting
+$R^{*}R$. Then $\omega\,(m\cdots)$ is the first representative, and
+$\omega\,(\cdots m^{*}\cdots)$ is the second by \eqref{eq:dualmor}; they agree
+by the coend relation for $m$.
+\end{proof}
+
+\begin{theorem}[Multi-hole dictionary, parallel form]\label{thm:par}
+Let $\cC$ be a rigid monoidal category, let $n\ge1$, and write
+$Z_i=Y_iX_i^{*}$. There is a bijection, natural in all variables with respect
+to morphisms of $\cC$,
+\[
+  \Par_n\bigl((A,B);(X_1,Y_1),\dots,(X_n,Y_n)\bigr)\;\cong\;
+  \Tube_n\bigl(Z_1,\dots,Z_n;\;BA^{*}\bigr).
+\]
+Consequently
+$\Par_n\bigl((A,B);h_1,\dots,h_n\bigr)\cong
+\MC_n\bigl((A,B);h_1,\dots,h_n\bigr)$ for all holes $h_1,\dots,h_n$.
+\end{theorem}
+
+\begin{proof}
+Exactly as in the proof of Theorem~\ref{thm:onehole}, eliminating $K_n$ with the
+dual
+\[
+  (K_0X_1\cdots K_{n-1}X_n)^{*}=X_n^{*}K_{n-1}^{*}\cdots X_1^{*}K_0^{*},
+\]
+we obtain $\Par_n((A,B);h_\bullet)\cong P_n(\unit;BA^{*})$, where for objects
+$T$ and $Q$
+\[
+  P_n(T;Q)=\int^{K_0,\dots,K_{n-1}}
+  \cC\bigl(K_0Y_1K_1\cdots Y_{n-1}K_{n-1}\,Z_n\,
+  K_{n-1}^{*}X_{n-1}^{*}\cdots K_1^{*}X_1^{*}K_0^{*}\;T,\;Q\bigr).
+\]
+We show by induction on $n$ that, naturally in $T$ and $Q$,
+\[
+  P_n(T;Q)\;\cong\;\int^{M_1,\dots,M_n}
+  \cC\bigl(M_nZ_nM_n^{*}\cdots M_1Z_1M_1^{*}\;T,\;Q\bigr).
+\]
+For $n=1$ the two sides are equal. For $n>1$ apply Lemma~\ref{lem:absorb} to the
+variable $K=K_{n-1}$ with
+\[
+  R=K_0Y_1K_1\cdots K_{n-2}Y_{n-1},\qquad
+  T'=X_{n-1}^{*}K_{n-2}^{*}\cdots X_1^{*}K_0^{*}\,T .
+\]
+Since the bijection is natural in $R$ and $T'$, it passes to the coend over
+$K_0,\dots,K_{n-2}$ and gives
+\[
+  P_n(T;Q)\cong\int^{M_n}\int^{K_0,\dots,K_{n-2}}
+  \cC\bigl(M_nZ_nM_n^{*}\;R\,T',\;Q\bigr).
+\]
+Now $R\,T'=K_0Y_1\cdots K_{n-2}\,Z_{n-1}\,K_{n-2}^{*}\cdots X_1^{*}K_0^{*}\,T$
+is the word occurring in $P_{n-1}$. Writing $W_n=M_nZ_nM_n^{*}$ and using
+$W_n\otimes-\dashv\ld{W_n}\otimes-$, the inner coend is
+$P_{n-1}(T;\ld{W_n}Q)$, which by the induction hypothesis is
+$\int^{M_1,\dots,M_{n-1}}\cC(W_{n-1}\cdots W_1T,\ld{W_n}Q)\cong
+\int^{M_1,\dots,M_{n-1}}\cC(W_nW_{n-1}\cdots W_1T,Q)$. This completes the
+induction, and $T=\unit$ gives the theorem. The final statement follows from
+Theorem~\ref{thm:multi}.
+\end{proof}
+
+\begin{remark}
+For a general monoidal category the sequential and parallel tensors of
+contexts are different, and their interaction is the produoidal structure of
+\cite{EHR}. Theorem~\ref{thm:par} says that rigidity identifies their
+hom-sets, in the same way that it collapses one-sided optics in
+Proposition~\ref{prop:collapse}. For two holes the bijection is explicit:
+$\langle K_0,K_1,K_2\mid f,g\rangle$ is sent to a tube with residuals
+$M_1=K_0$ and $M_2=K_0Y_1K_1$. We have not proved that the bijection of
+Theorem~\ref{thm:par} is compatible with substitution into the holes; this is
+what remains for a full comparison of the produoidal structure with an operad
+of discs with holes.
+\end{remark}
+
+\begin{remark}[Linear categories]\label{rem:linear}
+Let $k$ be a commutative ring, and let $\cC$ be a rigid monoidal category
+whose hom-sets are $k$-modules and whose composition and tensor product of
+morphisms are $k$-bilinear. The definitions of
+Sections~\ref{sec:defs}--\ref{sec:multi} have $k$-linear versions, in which the
+coends are taken in $k$-modules: for instance
+\[
+  \MC^{k}(\cC)\bigl((A,B),(X,Y)\bigr)=
+  \Bigl(\bigoplus_{M,N}\cC(A,MXN)\otimes_k\cC(MYN,B)\Bigr)\Big/\mathcal{R},
+\]
+where $\mathcal{R}$ is the submodule spanned by the differences of the two
+sides of the coend relation of Definition~\ref{def:ctx}, and similarly for
+$\Tube^{k}(\cC)$. The arguments of this paper adapt to that setting: the
+isomorphisms \eqref{eq:L} and \eqref{eq:R}, the Fubini rule and the co-Yoneda
+isomorphism are $k$-linear \cite{Loregian}, and every map that we defined on
+representatives is given by a formula that is $k$-multilinear in the morphisms
+involved. In particular they give a $k$-linear equivalence
+$\MC^{k}(\cC)^{\op}\simeq\Tube^{k}(\cC)$. We do not write out the details; the
+one linear example below, Example~\ref{ex:vecg}, is verified directly.
+\end{remark}
+
+\section{The group case}\label{sec:group}
+
+Let $G$ be a group, regarded as a discrete monoidal category: the objects are
+the elements of $G$, the only morphisms are identities, and the tensor product
+is multiplication. It is rigid, with $g^{*}=\ld g=g^{-1}$. Since all hom-sets
+are empty or singletons, every coend above is a set of tuples of residuals
+subject to equations, with no further identification.
+
+\begin{proposition}\label{prop:group}
+For a group $G$:
+\begin{enumerate}[label=(\alph*)]
+\item The hom-sets of $\MC(G)$ are
+  \[
+    \MC(G)\bigl((x,y),(u,v)\bigr)=\{(a,b)\in G^{2}\mid aub=x,\ avb=y\},
+  \]
+  with composition $(a,b)(a',b')=(aa',b'b)$.
+\item $\Tube(G)(g,h)=\{t\in G\mid tgt^{-1}=h\}$: the tube category is the
+  conjugation groupoid of $G$.
+\item The functor $\Phi$ sends an object $(x,y)$ to $yx^{-1}$ and a morphism
+  $(a,b)$ to $a$; its inverse on hom-sets is $t\mapsto(t,\;u^{-1}t^{-1}x)$.
+\item $\Opt(G)\bigl((x,y),(u,v)\bigr)=\{a\mid au=x,\ av=y\}$ has at most one
+  element.
+\item $\MC_n\bigl((x,y);(u_i,v_i)_i\bigr)$ is the set of lists
+  $(a_i,b_i)_{i=1}^{n}$ with
+  \[
+    x=a_1u_1b_1,\quad a_iv_ib_i=a_{i+1}u_{i+1}b_{i+1}\ (1\le i<n),\quad
+    a_nv_nb_n=y .
+  \]
+\item $\Tube_n(g_1,\dots,g_n;h)$ is the set of lists $(t_1,\dots,t_n)$ with
+  \[
+    (t_ng_nt_n^{-1})\cdots(t_1g_1t_1^{-1})=h .
+  \]
+\item The map $\Phi_n\colon(a_i,b_i)_i\mapsto(a_i)_i$ is a bijection
+  \[
+    \MC_n\bigl((x,y);(u_i,v_i)_i\bigr)\;\cong\;
+    \Tube_n\bigl(v_1u_1^{-1},\dots,v_nu_n^{-1};\,yx^{-1}\bigr),
+  \]
+  and it respects substitution, which on tubes is
+  \[
+    (t_\bullet)\circ_i(s_\bullet)=(t_1,\dots,t_{i-1},\,t_is_1,\dots,t_is_m,\,
+    t_{i+1},\dots,t_n).
+  \]
+\item The two-hole parallel contexts are
+  \[
+    \Par_2\bigl((x,y);(u_1,v_1),(u_2,v_2)\bigr)=
+    \{(a,b,c)\in G^{3}\mid au_1bu_2c=x,\ av_1bv_2c=y\},
+  \]
+  and $(a,b,c)\mapsto(a,\;av_1b)$ is a bijection onto
+  $\Tube_2\bigl(v_1u_1^{-1},v_2u_2^{-1};\,yx^{-1}\bigr)$.
+\end{enumerate}
+\end{proposition}
+
+Parts (a), (b), (e), (f) and the first half of (h) are the definitions
+unwound; the remaining statements are the theorems of
+Sections~\ref{sec:defs}--\ref{sec:multi} for $\cC=G$, and they are proved
+directly and machine-checked in the accompanying Lean files
+(Section~\ref{sec:lean}).
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[>=Stealth]
+  \draw[fill=black!4] (0,0) circle (2.6);
+  \foreach \x/\i in {-1.15/1, 1.15/2} {
+    \draw[fill=black!8, dashed] (\x,0.5) circle (0.42);
+    \fill (\x,0.08) circle (1.4pt);
+    \draw[->] ($(\x,0.5)+(250:0.62)$) arc (250:-70:0.62);
+    \node[lab] at (\x,1.38) {$g_{\i}$};
+  }
+  \fill (0,-2.6) circle (1.6pt);
+  \draw[->] (-1.15,0.08) .. controls (-1.0,-1.2) and (-0.4,-2.0) .. node[left,lab]{$t_1$} (0,-2.6);
+  \draw[->] (1.15,0.08) .. controls (1.0,-1.2) and (0.4,-2.0) .. node[right,lab]{$t_2$} (0,-2.6);
+  \draw[->] (275:2.85) arc (275:-85:2.85);
+  \node[lab] at (0,3.1) {$h=(t_2g_2t_2^{-1})(t_1g_1t_1^{-1})$};
+\end{tikzpicture}
+\caption{A two-legged tube in a group $G$ is a flat $G$-bundle on a disc with
+two holes, trivialised at the three marked points: $g_1,g_2$ are the holonomies
+around the holes, $t_1,t_2$ the parallel transports to the outer marked point,
+and the outer holonomy $h$ is the ordered product of the conjugates.}
+\label{fig:disc}
+\end{figure}
+
+\begin{remark}[Topology]\label{rem:topology}
+Let $D_n$ be a closed disc with $n$ open discs removed, with one marked point
+on each of its $n+1$ boundary circles (Figure~\ref{fig:disc}). The fundamental
+groupoid of $D_n$ on these marked points is free on the $n$ inner boundary
+loops and on $n$ paths from the inner marked points to the outer one, and,
+for paths chosen as in the figure, the outer boundary loop is the ordered
+product of the conjugates of the inner loops by these paths. Therefore
+$\coprod_{g_\bullet,h}\Tube_n(g_\bullet;h)$ is the set of isomorphism classes
+of flat $G$-bundles on $D_n$ trivialised at the marked points: $g_i$ and
+$h$ are the boundary holonomies and $t_i$ is the parallel transport from the
+$i$-th hole to the outer boundary. For $n=1$ this is the annulus and the
+conjugation groupoid. In this example, Proposition~\ref{prop:group}(g) says
+literally that an $n$-hole comb is a $G$-bundle on a disc with $n$ holes, that
+filling a hole with a comb is gluing discs, and (h) says that the position of
+the holes --- nested or side by side --- does not matter, as it should not for
+a surface.
+\end{remark}
+
+\begin{example}[The linear group case]\label{ex:vecg}
+Let $k[G]$ be the free $k$-linear category on the discrete category $G$; its
+additive completion is the category of finitely generated free $G$-graded
+$k$-modules, with trivial associator. Morphisms of $k[G]$ are scalar multiples
+of identities, so the coend relations are trivial and the hom-modules of
+$\MC^{k}(k[G])$ and $\Tube^{k}(k[G])$ (Remark~\ref{rem:linear}) are free on the
+sets of Proposition~\ref{prop:group}, with composition given on basis elements
+by parts (a) and (b). In particular, for finite $G$ the direct sum of all
+hom-modules of $\Tube^{k}(k[G])$ is the groupoid algebra of the conjugation
+groupoid, which is the underlying algebra of the Drinfeld double of $G$: this
+is Ocneanu's tube algebra \cite{Ocneanu} in its simplest case. By
+Proposition~\ref{prop:group}(c), applied to basis elements, it is isomorphic to
+the opposite of the algebra
+$\bigoplus_{g,h}\MC^{k}(k[G])\bigl((\unit,g),(\unit,h)\bigr)$ of contexts
+between objects of the form $(\unit,g)$, and Morita equivalent to the algebra
+of all contexts of $k[G]$.
+\end{example}
+
+\section{Without duals}\label{sec:nonrigid}
+
+The category $\MC(\cC)$ is defined for every monoidal category, and so are two
+well-known annular categories: the horizontal trace \cite{BHLZ} and the
+affinization \cite{MousaaidSavage}, which agree for rigid categories and differ
+in general \cite{MousaaidSavage}. In this section $\cC$ is an arbitrary
+monoidal category. We record what survives of Theorem~\ref{thm:onehole} and
+show that $\MC(\cC)$ is of a different nature from both.
+
+\begin{definition}
+Let $\Ann(\cC)$ be the full subcategory of $\MC(\cC)^{\op}$ on the objects
+$(\unit,Z)$. Explicitly its objects are those of $\cC$ and
+\[
+  \Ann(\cC)(Z,Q)=\int^{M,N}\cC(\unit,\,MN)\times\cC(MZN,\,Q).
+\]
+Let $\cC^{d}\subseteq\cC$ be the full subcategory of objects that have a right
+dual; it contains $\unit$ and is closed under tensor products. Let
+$\Tube^{d}(\cC)$ be the category with the objects of $\cC$, hom-sets
+$\int^{M\in\cC^{d}}\cC(MZM^{*},Q)$, and composition as in
+Definition~\ref{def:tube}.
+\end{definition}
+
+\begin{proposition}\label{prop:gamma}
+For every monoidal category $\cC$ there is a functor
+\[
+  \Gamma\colon\Tube^{d}(\cC)\longrightarrow\Ann(\cC)\subseteq\MC(\cC)^{\op},
+  \qquad
+  \Gamma[M\mid\varphi]=\langle M,M^{*}\mid\eta_M,\varphi\rangle ,
+\]
+which is the identity on objects. If $\cC$ is rigid, then
+$\Tube^{d}(\cC)=\Tube(\cC)$, the inclusion
+$\Ann(\cC)\subseteq\MC(\cC)^{\op}$ is an equivalence, and
+$\Phi\,\Gamma=\id$; thus $\Gamma$ is an inverse of the equivalence $\Phi$.
+\end{proposition}
+
+\begin{proof}
+\emph{Well defined.} Let $m\colon M\to M'$ in $\cC^{d}$ and
+$\psi\colon M'ZM^{*}\to Q$. By the relation of Definition~\ref{def:ctx} for the
+pair $(m,\id)$ and then for the pair $(\id,m^{*})$,
+\begin{align*}
+  \langle M,M^{*}\mid\eta_M,\;\psi(mZM^{*})\rangle
+  &=\langle M',M^{*}\mid(mM^{*})\eta_M,\;\psi\rangle,\\
+  \langle M',M'^{*}\mid\eta_{M'},\;\psi(M'Zm^{*})\rangle
+  &=\langle M',M^{*}\mid(M'm^{*})\eta_{M'},\;\psi\rangle,
+\end{align*}
+and the right-hand sides agree by \eqref{eq:dualmor}.
+
+\emph{Functorial.} The composite in $\MC(\cC)$ of
+$\langle K,K^{*}\mid\eta_K,\psi\rangle\colon(\unit,R)\to(\unit,Q)$ with
+$\langle M,M^{*}\mid\eta_M,\varphi\rangle\colon(\unit,Q)\to(\unit,Z)$ is
+$\langle KM,M^{*}K^{*}\mid(K\eta_MK^{*})\eta_K,\;\psi(K\varphi K^{*})\rangle$,
+and $(K\eta_MK^{*})\eta_K=\eta_{KM}$ by \eqref{eq:dualtensor}. Identities are
+preserved since $\eta_{\unit}=\id$.
+
+\emph{The rigid case.} By Theorem~\ref{thm:onehole}, $\Phi$ is fully faithful
+and $\Phi(\unit,Z)=Z$, so its restriction to $\Ann(\cC)$ is still an
+equivalence and the inclusion is an equivalence. Finally
+$\varphi_{\eta_M,\varphi}=\varphi\,\bigl(MZ\otimes(\varepsilon_MM^{*})(M^{*}\eta_M)\bigr)
+=\varphi$ by \eqref{eq:phi} with $A=X=\unit$ and a zigzag identity.
+\end{proof}
+
+\begin{remark}[$\Gamma$ is not full in general]\label{rem:notfull}
+An element of $\Ann(\cC)(Z,Q)$ is a tube whose residual is a pair $(M,N)$
+equipped with a ``unit'' $\unit\to MN$ but with no counit. Such pairs need not
+come from duals. Let $\cC$ be the free strict monoidal category on two objects
+$M,N$ and one morphism $f\colon\unit\to MN$. Its objects are words in $M$ and
+$N$, and a morphism $w\to w'$ is a way of obtaining $w'$ from $w$ by inserting
+copies of the word $MN$. A morphism that preserves the length of words is
+therefore an identity, and no morphism decreases it; in particular only $\unit$
+has a dual. Hence $\Tube^{d}(\cC)(\unit,MN)=\cC(\unit,MN)$, and the image of
+$\Gamma$ in $\Ann(\cC)(\unit,MN)$ consists of the classes
+$\langle\unit,\unit\mid\id,\varphi\rangle$. Now consider the representative
+$\langle M,N\mid f,\id_{MN}\rangle$. In an instance of the coend relation in
+which it occurs, either $m$ and $n$ have targets $M$ and $N$, or
+$g\,(mn)=\id_{MN}$ for some $g$; in both cases $m$ and $n$ preserve length (in
+the first because a morphism raises the length by an even number, in the
+second because $g$ cannot lower it), so they are identities. Its class is thus a singleton, and it is not in the image
+of $\Gamma$. We do not know whether $\Gamma$ is always faithful.
+\end{remark}
+
+So contexts always receive the tubes whose residual has a dual. What they do
+not have, without duals, is winding. Recall that the horizontal trace of
+$\cC$ has the objects of $\cC$ and, as morphisms $Z\to Q$, classes of pairs
+$(M,\;f\colon Z\otimes M\to M\otimes Q)$ modulo sliding morphisms of $M$ from
+one side of $f$ to the other \cite{BHLZ} (up to the convention for
+the side on which $M$ stands), and that the affinization of a strict monoidal
+category is obtained by adjoining invertible morphisms
+$\xi_{X,Y}\colon X\otimes Y\to Y\otimes X$, natural in $X$ and $Y$, subject to
+$\xi_{X,Y\otimes Z}=\xi_{Z\otimes X,Y}\circ\xi_{X\otimes Y,Z}$
+\cite[Definition~2.1]{MousaaidSavage}.
+
+\begin{proposition}[Contexts do not wind]\label{prop:nowinding}
+Let $\cC=(\NN,+)$ be the additive monoid of natural numbers, regarded as a
+discrete strict monoidal category.
+\begin{enumerate}[label=(\alph*)]
+\item $\MC(\NN)\bigl((a,b),(x,y)\bigr)=\{(m,n)\in\NN^{2}\mid m+x+n=a,\
+  m+y+n=b\}$. In particular every endomorphism monoid of $\MC(\NN)$ is trivial,
+  and $\Ann(\NN)$ is a discrete category.
+\item In the horizontal trace of $\NN$, every object $z$ has endomorphism monoid
+  $\NN$.
+\item In the affinization of $\NN$, the endomorphism $\xi_{0,1}$ of the object
+  $1$ has infinite order.
+\end{enumerate}
+Consequently $\MC(\NN)^{\op}$, and its full subcategory $\Ann(\NN)$, are
+equivalent neither to the horizontal trace nor to the affinization of $\NN$.
+\end{proposition}
+
+\begin{proof}
+(a) All hom-sets of $\NN$ are empty or singletons, so the coend is the set of
+pairs $(m,n)$ for which both hom-sets are non-empty. An endomorphism of $(x,y)$
+has $m+n=0$, so $m=n=0$. A morphism $z\to q$ of $\Ann(\NN)$ is a pair with
+$m+n=0$ and $m+z+n=q$.
+
+(b) A morphism $z\to q$ is an $m$ with $z+m=m+q$, and there is no further
+identification. So the endomorphisms of $z$ are all $m\in\NN$, and composition
+adds them.
+
+(c) Assigning degree $0$ to the identities of $\NN$ and degree $y$ to
+$\xi_{x,y}$ is compatible with naturality and with the relation
+$\xi_{x,y+z}=\xi_{z+x,y}\circ\xi_{x+y,z}$, since $y+z=y+z$. It therefore
+defines a functor from the affinization to the group $\mathbb{Z}$, regarded as a
+category with one object, which sends $\xi_{0,1}$ to $1$.
+
+The final statement follows because an equivalence of categories preserves
+endomorphism monoids up to isomorphism.
+\end{proof}
+
+\begin{remark}\label{rem:framing}
+The geometric reason is visible in Figure~\ref{fig:context}(a). In a context
+the direction of composition is the vertical direction of the page, and the
+residuals $M$ and $N$ pass the hole on its left and on its right; no wire can
+go around the hole, because that would require it to turn back. In the
+horizontal trace and in the affinization the direction of composition is the
+radial (or axial) direction of the annulus, and wires may wind. A rigid
+category has cups and caps, which allow wires to turn, and the two pictures
+become the same; in the group case the winding is the element $t$ of
+Proposition~\ref{prop:group}(b). So without rigidity there are, in general, at
+least three different ``annular'' categories. A characterisation of $\MC(\cC)$
+among them by a universal property, in the style of
+\cite{EHR}, would be the natural way to make this remark precise.
+\end{remark}
+
+\section{Formalisation}\label{sec:lean}
+
+The Lean~4 sources are in the directory \lean{TubeCategories} of the repository
+\url{https://github.com/kvwatkins/tube-categories}. They compile without
+\lean{sorry}, against Mathlib, and use no axioms beyond the three standard ones of Lean and
+Mathlib (\lean{propext}, \lean{Classical.choice}, \lean{Quot.sound}).
+
+\begin{center}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Statement (for a group $G$) & File & Lean name\\
+\midrule
+Prop.~\ref{prop:group}(c): $\Phi$ is defined & \lean{VecG} & \lean{toTube}\\
+\quad full & \lean{VecG} & \lean{toTube\_ofTube}\\
+\quad faithful & \lean{VecG} & \lean{ofTube\_toTube}\\
+\quad preserves composition & \lean{VecG} & \lean{toTube\_comp}\\
+\quad essentially surjective & \lean{VecG} & \lean{cls\_one}\\
+Prop.~\ref{prop:group}(d) & \lean{VecG} & \lean{OHom.unique}\\
+Prop.~\ref{prop:group}(g): $\Phi_n$ bijective & \lean{MultiHoleVecG} & \lean{combEquiv}\\
+\quad substitution of combs & \lean{MultiHoleVecG} & \lean{CombOK.subst}\\
+\quad substitution of tubes & \lean{MultiHoleVecG} & \lean{MTubeOK.subst}\\
+\quad $\Phi$ commutes with substitution & \lean{MultiHoleVecG} & \lean{leftResiduals\_subst}\\
+Prop.~\ref{prop:group}(h) & \lean{MultiHoleVecG} & \lean{parEquiv}\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\medskip
+\noindent\textbf{The general setting.}
+Mathlib provides monoidal and rigid categories but, at the time of writing, no
+optics, contexts, doubles or tube categories. The file \lean{Contexts} defines
+$\MC(\cC)$ for an arbitrary monoidal category in Mathlib's sense, with no
+strictness assumption: hom-sets are quotients by the coend relation
+(\lean{Ctx.Hom}), composition is shown to respect the relation
+(\lean{PreCtx.Rel.comp\_left}, \lean{PreCtx.Rel.comp\_right}), and the category
+axioms are proved (the instance \lean{Category (Context C)}). It also proves
+that filling the hole of a context is well defined (\lean{Ctx.Hom.fill}).
+
+The file \lean{Tube} defines the tube category. A representative of a tube
+$Z\to Q$ is an object $M$ together with a chosen right dual $D$ (an
+\lean{ExactPairing M D}) and a morphism $(M\otimes Z)\otimes D\to Q$; the
+relation slides a morphism $m\colon M\to M'$ across, acting on the duals by any
+$n\colon D'\to D$ with $(m D)\,\eta_{M,D}=(M'n)\,\eta_{M',D'}$, which by
+\eqref{eq:dualmor} says that $n$ is the dual of $m$. Carrying the dual in the
+representative avoids choosing duals of tensor products and makes the
+definition meaningful for every monoidal category: it is the category
+$\Tube^{d}(\cC)$ of Section~\ref{sec:nonrigid}, and it is equivalent to the
+coend of Definition~\ref{def:tube} because duals are unique up to unique
+isomorphism. The file proves that this is a category
+(\lean{Category (Tube C)}) and constructs the functor $\Gamma$ of
+Proposition~\ref{prop:gamma} (\lean{tubeToCtx}).
+
+The file \lean{OneHole} proves the one-hole theorem.
+
+\begin{center}
+\begin{tabular}{@{}ll@{}}
+\toprule
+Statement (for a monoidal category with right duals) & Lean name\\
+\midrule
+a map $\Gamma'$ back on hom-sets is well defined & \lean{PreCtx.Rel.toTube\_eq}\\
+$\Gamma'\Gamma=\id$, so $\Gamma$ is faithful & \lean{PreTube.toTube\_toCtx}\\
+$\Gamma\Gamma'=\id$, so $\Gamma$ is full & \lean{PreCtx.toCtx\_toTube}\\
+$(A,B)\cong(\unit,B\otimes A^{*})$ in $\MC(\cC)$ & \lean{Context.unitIso}\\
+$\Gamma$ is an equivalence $\Tube(\cC)\simeq\MC(\cC)^{\op}$ & \lean{tubeToCtx\_isEquivalence}\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\noindent
+This is Theorem~\ref{thm:onehole} in the form of
+Proposition~\ref{prop:gamma}: the formalised equivalence is $\Gamma$, the
+inverse of $\Phi$, and its inverse on objects is $(X,Y)\mapsto Y\otimes X^{*}$.
+The formal proof uses only right duals, so Theorem~\ref{thm:onehole} holds for
+right rigid categories; left duals are used in this paper only in
+Proposition~\ref{prop:collapse}, Lemma~\ref{lem:absorb} and
+Theorem~\ref{thm:par}.
+
+The files \lean{Optics} and \lean{Absorption} treat two further statements in
+the same style: hom-sets are quotients of representatives by the coend
+relation, and a representative carries each dualisable residual together with
+a chosen dual.
+
+\begin{center}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Statement & File & Lean name\\
+\midrule
+Prop.~\ref{prop:collapse}: the bijection & \lean{Optics} & \lean{Opt.homEquiv}\\
+\quad natural in $A$ & \lean{Optics} & \lean{PreOpt.collapse\_precomp}\\
+\quad natural in $B$ & \lean{Optics} & \lean{PreOpt.collapse\_postcomp}\\
+Lemma~\ref{lem:absorb}: $\Theta$ is well defined & \lean{Absorption} & \lean{PreMid.Rel.toFront\_eq}\\
+\quad $\Theta'$ is well defined & \lean{Absorption} & \lean{PreFront.Rel.toMid\_eq}\\
+\quad $\Theta'\Theta=\id$ & \lean{Absorption} & \lean{PreMid.toMid\_toFront}\\
+\quad $\Theta\Theta'=\id$ & \lean{Absorption} & \lean{PreFront.toFront\_toMid}\\
+\quad the bijection & \lean{Absorption} & \lean{mid\_front\_equiv}\\
+\quad natural in $R$ & \lean{Absorption} & \lean{PreMid.toFront\_restrict}\\
+\quad natural in $Z$ & \lean{Absorption} & \lean{PreMid.toFront\_preZ}\\
+\quad natural in $T$ & \lean{Absorption} & \lean{PreMid.toFront\_preT}\\
+\quad natural in $Q$ & \lean{Absorption} & \lean{PreMid.toFront\_post}\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\noindent
+Both statements are proved in more generality than in the text, for an
+arbitrary monoidal category: the collapse needs only a left dual of $X$, and
+the absorption lemma needs only a left and a right dual of $R$, with the
+coends taken over dualisable residuals. The naturality statements are proved on
+representatives. For $R$ this is an equality of classes, for a morphism $r$
+and a morphism $r'$ of the duals satisfying \eqref{eq:dualmor}; for $Z$, $T$,
+$Q$, $A$ and $B$ it is an equality of representatives.
+
+\medskip
+\noindent\textbf{What is not formalised.}
+For a general rigid category the following are proved in this paper by hand
+only: the explicit formula \eqref{eq:phi} for $\Phi$, the comparison of
+Proposition~\ref{prop:lan}, the correspondence with Tambara modules
+(Proposition~\ref{prop:tambara}), the scaling lemma and the sequential theorem
+(Lemma~\ref{lem:scaling}, Theorem~\ref{thm:multi}), the deduction of the
+parallel theorem (Theorem~\ref{thm:par}) from the absorption lemma, and
+Proposition~\ref{prop:nowinding}. The multi-hole theorems themselves are
+machine-checked only for groups, and the parallel one only for two holes. The
+linear versions indicated in
+Remark~\ref{rem:linear} and the topological statement in
+Remark~\ref{rem:topology} are not formalised.
+
+\section{Outlook}\label{sec:outlook}
+
+\begin{enumerate}[leftmargin=2em]
+\item \emph{The produoidal structure.} We compared hom-sets and sequential
+  substitution. A complete statement would transport the whole produoidal
+  structure of \cite{EHR} to $\Tube(\cC)$, including substitution into parallel
+  holes, and identify the result with an algebra over an operad of discs with
+  holes.
+\item \emph{Enrichment.} Remark~\ref{rem:linear} only indicates how the
+  arguments adapt to modules over a commutative ring. A complete treatment,
+  for categories enriched in an arbitrary cosmos $\mathcal V$ as in
+  \cite{PastroStreet,Lan}, needs an element-free form of the arguments of
+  Section~\ref{sec:multi}.
+\item \emph{Without duals.} Section~\ref{sec:nonrigid} shows that contexts are
+  not an annular category in the usual sense, and that $\Gamma$ is not full in
+  general. Is $\Gamma$ always faithful? Is there a universal property that
+  singles out
+  $\MC(\cC)$ among the annular categories of Remark~\ref{rem:framing}?
+\item \emph{Surfaces.} For braided $\cC$, factorisation homology assigns
+  categories to all surfaces \cite{BZBJ}. Whether contexts in a braided
+  category, with residual wires allowed to pass over and under holes, compute
+  these invariants is the natural next question.
+\end{enumerate}
+
+\begin{thebibliography}{99}
+
+\bibitem{BHLZ}
+A.~Beliakova, K.~Habiro, A.~D.~Lauda and M.~\v{Z}ivkovi\'c,
+\emph{Trace decategorification of categorified quantum $\mathfrak{sl}_2$},
+Math.\ Ann.\ \textbf{367} (2017), 397--440. arXiv:1404.1806.
+
+\bibitem{BZBJ}
+D.~Ben-Zvi, A.~Brochier and D.~Jordan,
+\emph{Integrating quantum groups over surfaces},
+J.\ Topol.\ \textbf{11} (2018). doi:10.1112/topo.12072. arXiv:1501.04652.
+
+\bibitem{CategoricalUpdate}
+B.~Clarke, D.~Elkins, J.~Gibbons, F.~Loregian, B.~Milewski, E.~Pillmore and
+M.~Rom\'an,
+\emph{Profunctor optics, a categorical update},
+Compositionality \textbf{6} (2024), no.~1. arXiv:2001.07488.
+
+\bibitem{EHR}
+M.~Earnshaw, J.~Hefford and M.~Rom\'an,
+\emph{The produoidal algebra of process decomposition},
+in: 32nd EACSL Annual Conference on Computer Science Logic (CSL 2024),
+LIPIcs \textbf{288}, 2024, 25:1--25:19. arXiv:2301.11867.
+
+\bibitem{Hardiman}
+L.~Hardiman,
+\emph{A graphical approach to the Drinfeld centre},
+preprint, 2019. arXiv:1911.07271.
+
+\bibitem{HardimanKing}
+L.~Hardiman and A.~King,
+\emph{Decomposing the tube category},
+Glasg.\ Math.\ J.\ \textbf{62} (2020), 441--458. arXiv:1806.01800.
+
+\bibitem{Lan}
+T.~Lan,
+\emph{Tube category, tensor renormalization and topological holography},
+Commun.\ Math.\ Phys.\ \textbf{406} (2025), 196. arXiv:2412.07198.
+
+\bibitem{Lean4}
+L.~de~Moura and S.~Ullrich,
+\emph{The Lean 4 theorem prover and programming language},
+in: Automated Deduction -- CADE 28, Lecture Notes in Computer Science 12699,
+Springer, 2021, 625--635.
+
+\bibitem{Loregian}
+F.~Loregian,
+\emph{(Co)end Calculus},
+London Mathematical Society Lecture Note Series 468,
+Cambridge University Press, 2021.
+
+\bibitem{Mathlib}
+The mathlib Community,
+\emph{The Lean mathematical library},
+in: Proceedings of the 9th ACM SIGPLAN International Conference on Certified
+Programs and Proofs (CPP 2020), ACM, 2020, 367--381.
+
+\bibitem{MousaaidSavage}
+Y.~Mousaaid and A.~Savage,
+\emph{Affinization of monoidal categories},
+J.\ \'Ec.\ polytech.\ Math.\ \textbf{8} (2021), 791--829. arXiv:2010.13598.
+
+\bibitem{Ocneanu}
+A.~Ocneanu,
+\emph{Chirality for operator algebras},
+in: Subfactors (Kyuzeso, 1993), World Scientific, 1994, 39--63.
+
+\bibitem{PastroStreet}
+C.~Pastro and R.~Street,
+\emph{Doubles for monoidal categories},
+Theory Appl.\ Categ.\ \textbf{21} (2008), 61--75. arXiv:0711.1859.
+
+\bibitem{Riley}
+M.~Riley,
+\emph{Categories of optics},
+preprint, 2018. arXiv:1809.00738.
+
+\bibitem{Tambara}
+D.~Tambara,
+\emph{Distributors on a tensor category},
+Hokkaido Math.\ J.\ \textbf{35} (2006), 379--425.
+
+\end{thebibliography}
+
+\end{document}

@@ -1,0 +1,7 @@
+import TubeCategories.VecG
+import TubeCategories.MultiHoleVecG
+import TubeCategories.Contexts
+import TubeCategories.Tube
+import TubeCategories.OneHole
+import TubeCategories.Optics
+import TubeCategories.Absorption
